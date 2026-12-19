@@ -301,23 +301,25 @@ class CompraController extends Controller
         }
 
         $compra->load(['comprobante', 'proveedor.persona', 'detalles.producto', 'almacen', 'user']);
+        $this->normalizeModelEncoding($compra);
 
         if (request()->ajax() || request()->wantsJson()) {
             $telefono = optional(optional($compra->proveedor)->persona)->telefono;
-            $pdfUrl = route('compras.pdf', ['id' => $compra->id]);
+            $pdfUrl = route('compras.pdf', ['id' => $compra->id], false);
             $facturaUrl = URL::temporarySignedRoute(
                 'facturas.compras',
                 now()->addDays(30),
                 ['compra' => $compra->id]
             );
+            $html = view('admin.compra.show-modal', compact('compra'))->render();
 
             return response()->json([
                 'success' => true,
                 'telefono' => $telefono,
                 'pdf_url' => $pdfUrl,
                 'factura_url' => $facturaUrl,
-                'html' => view('admin.compra.show-modal', compact('compra'))->render()
-            ]);
+                'html' => $html
+            ], 200, [], JSON_INVALID_UTF8_SUBSTITUTE);
         }
 
         return view('admin.compra.show', compact('compra'));

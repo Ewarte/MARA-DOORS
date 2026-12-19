@@ -1,53 +1,60 @@
-﻿<style>
+<style>
     .show-modal-content .border-section {
-        border: 1px solid #dee2e6;
-        border-radius: 5px;
-        padding: 15px;
+        border: 1px solid #e9edf3;
+        border-radius: 16px;
+        padding: 16px;
         margin-bottom: 15px;
         background: #fff;
     }
+
     .show-modal-content .section-title {
         font-size: 15px;
         font-weight: 600;
         color: #2c3e50;
         margin-bottom: 15px;
         padding-bottom: 8px;
-        border-bottom: 2px solid #e9ecef;
+        border-bottom: 1px solid #edf0f4;
     }
+
     .show-modal-content .section-title i {
         margin-right: 8px;
         color: #3498db;
     }
+
     .show-modal-content .label-title {
         font-weight: 500;
         font-size: 13px;
         color: #495057;
         margin-bottom: 2px;
     }
+
     .show-modal-content .value-text {
         font-size: 14px;
         color: #212529;
         font-weight: 500;
     }
+
     .show-modal-content .badge-modern {
         padding: 4px 8px;
         border-radius: 4px;
         font-size: 12px;
         font-weight: 500;
     }
+
     .show-modal-content .table th {
         font-size: 13px;
         background-color: #f8f9fa;
         border-bottom: 2px solid #dee2e6;
     }
+
     .show-modal-content .table td {
         font-size: 13px;
         vertical-align: middle;
     }
 </style>
 
-<div class="container-fluid p-0 show-modal-content">
-    
+<div class="container-fluid p-0 show-modal-content detail-modal-content">
+
     <div class="border-section">
         <div class="row mb-3">
             <div class="col-md-6">
@@ -56,21 +63,22 @@
             </div>
             <div class="col-md-6 text-end">
                 <div class="badge bg-light text-dark border">
-                    <i class="far fa-clock me-1"></i> 
+                    <i class="far fa-clock me-1"></i>
                     {{ \Carbon\Carbon::parse($venta->fecha_hora)->format('d/m/Y H:i A') }}
                 </div>
             </div>
         </div>
-        
+
         <div class="section-title">
             <i class="fas fa-info-circle"></i> Datos Generales
         </div>
-        
+
         <div class="row g-3">
             <div class="col-md-3">
                 <div class="label-title">Cliente</div>
                 <div class="value-text">{{ $venta->cliente->persona->razon_social }}</div>
-                <small class="text-muted">{{ $venta->cliente->persona->tipo_documento }}: {{ $venta->cliente->persona->numero_documento }}</small>
+                <small class="text-muted">{{ $venta->cliente->persona->tipo_documento }}:
+                    {{ $venta->cliente->persona->numero_documento }}</small>
             </div>
             <div class="col-md-3">
                 <div class="label-title">Sucursal</div>
@@ -81,13 +89,13 @@
                 <div class="value-text">{{ $venta->comprobante->tipo_comprobante ?? 'N/A' }}</div>
             </div>
             <div class="col-md-3">
-                <div class="label-title">Método de Pago</div>
+                <div class="label-title">M&eacute;todo de pago</div>
                 @php
                     $metodo = $venta->metodo_pago ?? 'efectivo';
                     $metodoLabel = match ($metodo) {
-                        'debito' => 'Débito',
+                        'debito' => 'D&eacute;bito',
                         'qr' => 'QR',
-                        'deposito' => 'Depósito',
+                        'deposito' => 'Dep&oacute;sito',
                         default => 'Efectivo',
                     };
                 @endphp
@@ -105,20 +113,35 @@
                 <div class="dropdown custom-dropdown">
                     @php
                         $estadoPago = $venta->estado_pago;
-                        $btnClass = (in_array($estadoPago, ['pendiente', '0', 0])) ? 'btn-danger' : 
-                                   ($estadoPago === 'parcial' ? 'btn-warning' : 
-                                   (in_array($estadoPago, ['cancelado', 'anulado']) ? 'btn-secondary' : 'btn-success'));
-                        $statusTxt = (in_array($estadoPago, ['pendiente', '0', 0])) ? 'Pendiente' : 
-                                    ($estadoPago === 'parcial' ? 'Parcial' : 
-                                    (in_array($estadoPago, ['cancelado', 'anulado']) ? ucfirst($estadoPago) : 'Pagado'));
+                        $btnClass = in_array($estadoPago, ['pendiente', '0', 0])
+                            ? 'btn-danger'
+                            : ($estadoPago === 'parcial'
+                                ? 'btn-warning'
+                                : (in_array($estadoPago, ['cancelado', 'anulado'])
+                                    ? 'btn-secondary'
+                                    : 'btn-success'));
+                        $statusTxt = in_array($estadoPago, ['pendiente', '0', 0])
+                            ? 'Pendiente'
+                            : ($estadoPago === 'parcial'
+                                ? 'Parcial'
+                                : (in_array($estadoPago, ['cancelado', 'anulado'])
+                                    ? ucfirst($estadoPago)
+                                    : 'Pagado'));
                     @endphp
-                    <button class="btn {{ $btnClass }} btn-sm dropdown-toggle w-100 text-white fw-bold" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="border-radius: 20px;">
+                    <button class="btn {{ $btnClass }} btn-sm dropdown-toggle w-100 text-white fw-bold"
+                        type="button" data-bs-toggle="dropdown" aria-expanded="false" style="border-radius: 20px;">
                         {{ $statusTxt }}
                     </button>
                     <ul class="dropdown-menu w-100 shadow-sm border-0">
-                        <li><a class="dropdown-item change-status-pago" href="#" data-venta-id="{{ $venta->id }}" data-status="pagado" data-saldo="{{ (float)($venta->saldo ?? 0) }}">Pagado</a></li>
-                        <li><a class="dropdown-item change-status-pago" href="#" data-venta-id="{{ $venta->id }}" data-status="parcial" data-saldo="{{ (float)($venta->saldo ?? 0) }}">Parcial...</a></li>
-                        <li><a class="dropdown-item change-status-pago" href="#" data-venta-id="{{ $venta->id }}" data-status="pendiente" data-saldo="{{ (float)($venta->saldo ?? 0) }}">Pendiente</a></li>
+                        <li><a class="dropdown-item change-status-pago" href="#"
+                                data-venta-id="{{ $venta->id }}" data-status="pagado"
+                                data-saldo="{{ (float) ($venta->saldo ?? 0) }}">Pagado</a></li>
+                        <li><a class="dropdown-item change-status-pago" href="#"
+                                data-venta-id="{{ $venta->id }}" data-status="parcial"
+                                data-saldo="{{ (float) ($venta->saldo ?? 0) }}">Parcial...</a></li>
+                        <li><a class="dropdown-item change-status-pago" href="#"
+                                data-venta-id="{{ $venta->id }}" data-status="pendiente"
+                                data-saldo="{{ (float) ($venta->saldo ?? 0) }}">Pendiente</a></li>
                     </ul>
                 </div>
             </div>
@@ -129,20 +152,25 @@
                         $entregaTxt = $venta->estado_entrega == 'entregado' ? 'Entregado' : 'Por Entregar';
                         $entregaClass = $venta->estado_entrega == 'entregado' ? 'btn-success' : 'btn-warning';
                     @endphp
-                    <button class="btn {{ $entregaClass }} btn-sm dropdown-toggle w-100 text-white fw-bold" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="border-radius: 20px;">
+                    <button class="btn {{ $entregaClass }} btn-sm dropdown-toggle w-100 text-white fw-bold"
+                        type="button" data-bs-toggle="dropdown" aria-expanded="false" style="border-radius: 20px;">
                         {{ $entregaTxt }}
                     </button>
                     <ul class="dropdown-menu w-100 shadow-sm border-0">
-                        <li><a class="dropdown-item change-status-entrega" href="#" data-venta-id="{{ $venta->id }}" data-status="entregado">Entregado</a></li>
-                        <li><a class="dropdown-item change-status-entrega" href="#" data-venta-id="{{ $venta->id }}" data-status="por_entregar">Por Entregar</a></li>
+                        <li><a class="dropdown-item change-status-entrega" href="#"
+                                data-venta-id="{{ $venta->id }}" data-status="entregado">Entregado</a></li>
+                        <li><a class="dropdown-item change-status-entrega" href="#"
+                                data-venta-id="{{ $venta->id }}" data-status="por_entregar">Por Entregar</a></li>
                     </ul>
                 </div>
             </div>
             <div class="col-md-4">
                 <div class="label-title mb-2">Resumen Financiero</div>
                 <div class="ps-2 border-start border-3 border-primary">
-                    <div class="extra-small text-muted">Pagado: <span class="fw-bold text-dark">Bs. {{ number_format((float)($venta->monto_pagado ?? 0), 2) }}</span></div>
-                    <div class="extra-small text-muted">Saldo: <span class="fw-bold text-danger">Bs. {{ number_format((float)($venta->saldo ?? 0), 2) }}</span></div>
+                    <div class="extra-small text-muted">Pagado: <span class="fw-bold text-dark">Bs.
+                            {{ number_format((float) ($venta->monto_pagado ?? 0), 2) }}</span></div>
+                    <div class="extra-small text-muted">Saldo: <span class="fw-bold text-danger">Bs.
+                            {{ number_format((float) ($venta->saldo ?? 0), 2) }}</span></div>
                 </div>
             </div>
 
@@ -153,16 +181,18 @@
                         <thead class="table-light">
                             <tr>
                                 <th width="20%">Hora</th>
-                                <th>Método</th>
+                                <th>M&eacute;todo</th>
                                 <th class="text-end" width="25%">Monto (Bs.)</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse(($venta->pagos ?? collect())->sortBy('created_at') as $pago)
                                 <tr>
-                                    <td class="text-muted">{{ optional($pago->created_at)->format('H:i:s') ?? '--:--:--' }}</td>
+                                    <td class="text-muted">
+                                        {{ optional($pago->created_at)->format('H:i:s') ?? '--:--:--' }}</td>
                                     <td>{{ strtoupper($pago->metodo_pago ?? 'efectivo') }}</td>
-                                    <td class="text-end fw-semibold">{{ number_format((float)($pago->monto ?? 0), 2) }}</td>
+                                    <td class="text-end fw-semibold">{{ number_format((float) ($pago->monto ?? 0), 2) }}
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
@@ -193,7 +223,7 @@
         <div class="section-title">
             <i class="fas fa-shopping-cart"></i> Detalles de la Venta
         </div>
-        
+
         <div class="table-responsive">
             <table class="table table-sm table-hover border-bottom">
                 <thead>
@@ -217,7 +247,9 @@
                             <td class="text-end">{{ number_format($detalle->cantidad, 2) }}</td>
                             <td class="text-end">{{ number_format($detalle->precio_venta, 2) }}</td>
                             <td class="text-end text-danger">{{ number_format($detalle->descuento, 2) }}</td>
-                            <td class="text-end fw-bold">{{ number_format(($detalle->cantidad * $detalle->precio_venta) - $detalle->descuento, 2) }}</td>
+                            <td class="text-end fw-bold">
+                                {{ number_format($detalle->cantidad * $detalle->precio_venta - $detalle->descuento, 2) }}
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -230,9 +262,8 @@
             </table>
         </div>
     </div>
-    
+
     <div class="text-end small text-muted">
         Documento generado el {{ \Carbon\Carbon::now()->format('d/m/Y H:i:s') }}
     </div>
 </div>
-

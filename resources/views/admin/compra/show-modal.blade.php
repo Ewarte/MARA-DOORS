@@ -1,8 +1,8 @@
-﻿<style>
+<style>
     .show-modal-content .border-section {
-        border: 1px solid #dee2e6;
-        border-radius: 5px;
-        padding: 15px;
+        border: 1px solid #e9edf3;
+        border-radius: 16px;
+        padding: 16px;
         margin-bottom: 15px;
         background: #fff;
     }
@@ -12,7 +12,7 @@
         color: #2c3e50;
         margin-bottom: 15px;
         padding-bottom: 8px;
-        border-bottom: 2px solid #e9ecef;
+        border-bottom: 1px solid #edf0f4;
     }
     .show-modal-content .section-title i {
         margin-right: 8px;
@@ -46,9 +46,9 @@
     }
 </style>
 
-<div class="container-fluid p-0 show-modal-content">
+<div class="container-fluid p-0 show-modal-content detail-modal-content">
     <!-- Header del Modal personalizado si se desea, o usar el default -->
-    
+
     <div class="border-section">
         <div class="row mb-3">
             <div class="col-md-6">
@@ -57,16 +57,16 @@
             </div>
             <div class="col-md-6 text-end">
                 <div class="badge bg-light text-dark border">
-                    <i class="far fa-clock me-1"></i> 
+                    <i class="far fa-clock me-1"></i>
                     {{ \Carbon\Carbon::parse($compra->fecha_hora)->format('d/m/Y H:i A') }}
                 </div>
             </div>
         </div>
-        
+
         <div class="section-title">
             <i class="fas fa-info-circle"></i> Datos Generales
         </div>
-        
+
         <div class="row g-3">
             <div class="col-md-3">
                 <div class="label-title">Proveedor</div>
@@ -82,13 +82,13 @@
                 <div class="value-text">{{ $compra->comprobante->tipo_comprobante ?? 'N/A' }}</div>
             </div>
             <div class="col-md-3">
-                <div class="label-title">Método de Pago</div>
+                <div class="label-title">M&eacute;todo de pago</div>
                 @php
                     $metodo = $compra->metodo_pago ?? 'efectivo';
                     $metodoLabel = match ($metodo) {
-                        'debito' => 'Débito',
+                        'debito' => 'D&eacute;bito',
                         'qr' => 'QR',
-                        'deposito' => 'Depósito',
+                        'deposito' => 'Dep&oacute;sito',
                         default => 'Efectivo',
                     };
                 @endphp
@@ -106,11 +106,11 @@
                 <div class="dropdown custom-dropdown">
                     @php
                         $estadoPago = $compra->estado_pago;
-                        $btnClass = (in_array($estadoPago, ['pendiente', '0', 0])) ? 'btn-danger' : 
-                                   ($estadoPago === 'parcial' ? 'btn-warning' : 
+                        $btnClass = (in_array($estadoPago, ['pendiente', '0', 0])) ? 'btn-danger' :
+                                   ($estadoPago === 'parcial' ? 'btn-warning' :
                                    (in_array($estadoPago, ['cancelado', 'anulado']) ? 'btn-secondary' : 'btn-success'));
-                        $statusTxt = (in_array($estadoPago, ['pendiente', '0', 0])) ? 'Pendiente' : 
-                                    ($estadoPago === 'parcial' ? 'Parcial' : 
+                        $statusTxt = (in_array($estadoPago, ['pendiente', '0', 0])) ? 'Pendiente' :
+                                    ($estadoPago === 'parcial' ? 'Parcial' :
                                     (in_array($estadoPago, ['cancelado', 'anulado']) ? ucfirst($estadoPago) : 'Pagado'));
                     @endphp
                     <button class="btn {{ $btnClass }} btn-sm dropdown-toggle w-100 text-white fw-bold" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="border-radius: 20px;">
@@ -160,7 +160,7 @@
         <div class="section-title">
             <i class="fas fa-box"></i> Detalles de Compra
         </div>
-        
+
         <div class="table-responsive">
             <table class="table table-sm table-hover border-bottom">
                 <thead>
@@ -210,11 +210,10 @@
             </table>
         </div>
     </div>
-    
+
     <div class="text-end small text-muted">
         Documento generado el {{ \Carbon\Carbon::now()->format('d/m/Y H:i:s') }}
         <br>
-        Esta compra no afecta contabilidad oficial hasta confirmación.
+        Esta compra no afecta contabilidad oficial hasta confirmaci&oacute;n.
     </div>
 </div>
-

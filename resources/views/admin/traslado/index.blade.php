@@ -112,7 +112,7 @@
                         </thead>
                         <tbody>
                             @foreach ($traslados as $traslado)
-                                <tr data-traslado-id="{{ $traslado->id }}">
+                                <tr data-traslado-id="{{ $traslado->id }}" data-can-view="{{ auth()->user()->can('ver-traslado') ? '1' : '0' }}" class="table-row-interactive">
                                     <td class="checkbox-cell">
                                         <div class="custom-checkbox traslado-checkbox" data-traslado-id="{{ $traslado->id }}"></div>
                                     </td>
@@ -140,13 +140,6 @@
                                     </td>
                                     <td>
                                         <div class="btn-action-group">
-                                            @can('ver-traslado')
-                                                <button class="btn-icon-soft" data-bs-toggle="modal"
-                                                    data-bs-target="#verModal-{{ $traslado->id }}" title="Ver Detalles">
-                                                    <i class="fas fa-eye"></i>
-                                                </button>
-                                            @endcan
-
                                             @can('editar-traslado')
                                                 <a href="{{ route('traslados.edit', $traslado) }}" class="btn-icon-soft" title="Editar">
                                                     <i class="fas fa-pen"></i>
@@ -219,7 +212,7 @@
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" id="modalIncludeUsuario" checked>
                                 <label class="form-check-label d-block" for="modalIncludeUsuario">
-                                    <span class="d-block fw-semibold small">Incluir informacion de usuario</span>
+                                    <span class="d-block fw-semibold small">Incluir información del usuario</span>
                                     <span class="extra-small text-muted">Usuario que realizo el traslado</span>
                                 </label>
                             </div>
@@ -348,6 +341,11 @@
                         </div>
                     </div>
                     <div class="modal-footer border-0">
+                        @can('editar-traslado')
+                            <a href="{{ route('traslados.edit', $traslado) }}" class="btn btn-primary btn-sm px-4">
+                                <i class="fas fa-pen me-1"></i> Editar
+                            </a>
+                        @endcan
                         <button type="button" class="btn btn-light btn-sm px-4" data-bs-dismiss="modal">Cerrar</button>
                     </div>
                 </div>
@@ -658,15 +656,16 @@
         initializeSelectionSystem();
     });
 
-    // Manejar clic en fila (seleccionar traslado)
+    // La fila abre el detalle cuando el usuario tiene permiso de visualización.
     document.addEventListener('click', function(e) {
         if (e.target.closest('tr[data-traslado-id]') && !e.target.closest('.btn-action-group') && !e.target.closest('.custom-checkbox') && !e.target.closest('select') && !e.target.closest('form')) {
             const row = e.target.closest('tr[data-traslado-id]');
-            const trasladoId = row.dataset.trasladoId;
-            const checkbox = row.querySelector('.traslado-checkbox');
-            
-            if (checkbox) {
-                checkbox.click();
+            if (row.dataset.canView === '1') {
+                const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById(`verModal-${row.dataset.trasladoId}`));
+                modal.show();
+            } else {
+                const checkbox = row.querySelector('.traslado-checkbox');
+                if (checkbox) checkbox.click();
             }
         }
     });

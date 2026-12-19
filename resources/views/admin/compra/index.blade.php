@@ -186,7 +186,7 @@
                         </thead>
                         <tbody>
                             @foreach ($compras as $item)
-                                <tr data-compra-id="{{ $item->id }}">
+                                <tr data-compra-id="{{ $item->id }}" data-can-view="{{ auth()->user()->can('mostrar-compra') ? '1' : '0' }}" class="table-row-interactive">
                                     <td class="checkbox-cell">
                                         <div class="custom-checkbox compra-checkbox" data-compra-id="{{ $item->id }}"></div>
                                     </td>
@@ -224,9 +224,9 @@
                                         @php
                                             $metodo = $item->metodo_pago ?? 'efectivo';
                                             $metodoLabel = match ($metodo) {
-                                                'debito' => 'DÃ©bito',
+                                                'debito' => 'Débito',
                                                 'qr' => 'QR',
-                                                'deposito' => 'DepÃ³sito',
+                                                'deposito' => 'Depósito',
                                                 default => 'Efectivo',
                                             };
                                         @endphp
@@ -270,14 +270,6 @@
                                     </td>
                                     <td>
                                         <div class="btn-action-group">
-                                            @can('mostrar-compra')
-                                                <button type="button" class="btn-icon-soft view-compra"
-                                                        data-compra-id="{{ $item->id }}"
-                                                        title="Ver Detalles">
-                                                    <i class="fas fa-eye"></i>
-                                                </button>
-                                            @endcan
-
                                             @can('editar-compra')
                                                 <a href="{{ route('compras.edit', ['compra' => $item]) }}"
                                                    class="btn-icon-soft" title="Editar">
@@ -391,6 +383,11 @@
                                 <button id="printPdfButton" class="btn btn-outline-primary btn-sm px-4">
                                     <i class="fas fa-print me-1"></i> Imprimir
                                 </button>
+                                @can('editar-compra')
+                                    <a href="#" id="editCompraButton" class="btn btn-primary btn-sm px-4">
+                                        <i class="fas fa-pen me-1"></i> Editar
+                                    </a>
+                                @endcan
                                 <button type="button" class="btn btn-light btn-sm px-4" data-bs-dismiss="modal">Cerrar</button>
                             </div>
                         </div>
@@ -763,7 +760,7 @@
         initializeSelectionSystem();
     });
 
-    // Manejar clic en fila para seleccionar (igual que Productos)
+    // La fila abre el detalle cuando el usuario tiene permiso de visualización.
     document.addEventListener('click', function(e) {
         // Status Change Hooks (Global Delegation)
         if (e.target.classList.contains('change-status-pago')) {
@@ -783,28 +780,18 @@
 
         if (e.target.closest('tr[data-compra-id]') && !e.target.closest('.btn-action-group') && !e.target.closest('.custom-checkbox') && !e.target.closest('.dropdown')) {
             const row = e.target.closest('tr[data-compra-id]');
-            const checkbox = row.querySelector('.compra-checkbox');
-
-            if (checkbox) {
-                checkbox.click();
+            if (row.dataset.canView === '1') {
+                const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('viewCompraModal'));
+                modal.show();
+                loadCompraDetails(row.dataset.compraId);
+            } else {
+                const checkbox = row.querySelector('.compra-checkbox');
+                if (checkbox) checkbox.click();
             }
         }
     });
 
-    // Mantener funcionalidad de Ver Compra (adaptada)
     document.body.addEventListener('click', function(e) {
-        if (e.target.classList.contains('view-compra') || e.target.closest('.view-compra')) {
-            const button = e.target.classList.contains('view-compra') ?
-                e.target : e.target.closest('.view-compra');
-            const compraId = button.dataset.compraId;
-            
-            const modalElement = document.getElementById('viewCompraModal');
-            const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
-            modal.show();
-
-            loadCompraDetails(compraId);
-        }
-
         if (e.target.closest('#whatsappButton')) {
             e.preventDefault();
             const phoneInput = document.getElementById('whatsappPhoneInput');
@@ -839,10 +826,9 @@
             e.preventDefault();
             const pdfBtn = document.getElementById('pdfButton');
             if(pdfBtn && pdfBtn.href) {
-                const compraId = pdfBtn.href.split('/').pop();
                 const iframe = document.createElement('iframe');
                 iframe.style.display = 'none';
-                iframe.src = `${comprasBaseUrl}/pdf/${compraId}?print=1`;
+                iframe.src = `${pdfBtn.href}${pdfBtn.href.includes('?') ? '&' : '?'}print=1`;
                 document.body.appendChild(iframe);
 
                 iframe.onload = function() {
@@ -872,14 +858,27 @@
                 'Accept': 'application/json'
             }
         })
-        .then(response => {
-            if (!response.ok) throw new Error('Error al cargar los datos');
-            return response.json();
+        .then(async response => {
+            const body = await response.text();
+            const cleanBody = body.replace(/^\uFEFF/, '').trim();
+            if (!response.ok) {
+                let message = `HTTP ${response.status}`;
+                try {
+                    const errorData = JSON.parse(cleanBody);
+                    message = errorData.message || errorData.error || message;
+                } catch (_) {
+                    if (response.status === 401 || response.redirected) message = 'Sesión expirada. Vuelve a iniciar sesión.';
+                }
+                throw new Error(message);
+            }
+            return JSON.parse(cleanBody);
         })
         .then(data => {
             if (data.success) {
                 modalContent.innerHTML = data.html;
                 pdfButton.href = data.pdf_url || `${comprasBaseUrl}/pdf/${compraId}`;
+                const editButton = document.getElementById('editCompraButton');
+                if (editButton) editButton.href = `${comprasBaseUrl}/${compraId}/edit`;
                 currentFacturaUrl = data.factura_url || null;
 
                 const phoneInput = document.getElementById('whatsappPhoneInput');
@@ -934,7 +933,7 @@
             },
             body: JSON.stringify(data)
         })
-        .then(response => response.json())
+        .then(response => response.text().then(body => JSON.parse(body.replace(/^\uFEFF/, '').trim())))
         .then(data => {
             if (data.success) {
                 Swal.fire({

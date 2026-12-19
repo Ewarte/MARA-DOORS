@@ -307,15 +307,17 @@ class VentaController extends Controller
         }
 
         $venta->load(['comprobante', 'cliente.persona', 'user', 'detalles.producto.tipounidad', 'almacen', 'pagos']);
+        $this->normalizeModelEncoding($venta);
 
         if (request()->ajax() || request()->wantsJson()) {
             $telefono = optional(optional($venta->cliente)->persona)->telefono;
-            $pdfUrl = route('ventas.pdf', ['id' => $venta->id]);
+            $pdfUrl = route('ventas.pdf', ['id' => $venta->id], false);
             $facturaUrl = URL::temporarySignedRoute(
                 'facturas.ventas',
                 now()->addDays(30),
                 ['venta' => $venta->id]
             );
+            $html = view('admin.venta.show-modal', compact('venta'))->render();
 
             return response()->json([
                 'success' => true,
@@ -323,8 +325,8 @@ class VentaController extends Controller
                 'telefono' => $telefono,
                 'pdf_url' => $pdfUrl,
                 'factura_url' => $facturaUrl,
-                'html' => view('admin.venta.show-modal', compact('venta'))->render()
-            ]);
+                'html' => $html
+            ], 200, [], JSON_INVALID_UTF8_SUBSTITUTE);
         }
 
         return view('admin.venta.show', compact('venta'));

@@ -199,7 +199,7 @@
                         </thead>
                         <tbody>
                             @foreach ($ventas as $venta)
-                                <tr data-venta-id="{{ $venta->id }}">
+                                <tr data-venta-id="{{ $venta->id }}" data-can-view="{{ auth()->user()->can('mostrar-venta') ? '1' : '0' }}" class="table-row-interactive">
                                     <td class="checkbox-cell">
                                         <div class="custom-checkbox venta-checkbox" data-venta-id="{{ $venta->id }}"></div>
                                     </td>
@@ -242,9 +242,9 @@
                                         @php
                                             $metodo = $venta->metodo_pago ?? 'efectivo';
                                             $metodoLabel = match ($metodo) {
-                                                'debito' => 'DÃ©bito',
+                                                'debito' => 'Débito',
                                                 'qr' => 'QR',
-                                                'deposito' => 'DepÃ³sito',
+                                                'deposito' => 'Depósito',
                                                 'mixto' => 'Mixto',
                                                 default => 'Efectivo',
                                             };
@@ -289,14 +289,6 @@
                                     </td>
                                     <td>
                                         <div class="btn-action-group">
-                                            @can('mostrar-venta')
-                                                <button type="button" class="btn-icon-soft view-venta"
-                                                        data-venta-id="{{ $venta->id }}"
-                                                        title="Ver Detalles">
-                                                    <i class="fas fa-eye"></i>
-                                                </button>
-                                            @endcan
-
                                             @can('editar-venta')
                                                 <a href="{{ route('ventas.edit', $venta->id) }}" class="btn-icon-soft" title="Editar">
                                                     <i class="fas fa-pen"></i>
@@ -417,6 +409,11 @@
                                 <button id="printButton" class="btn btn-outline-primary btn-sm px-4">
                                     <i class="fas fa-print me-1"></i> Imprimir
                                 </button>
+                                @can('editar-venta')
+                                    <a href="#" id="editVentaButton" class="btn btn-primary btn-sm px-4">
+                                        <i class="fas fa-pen me-1"></i> Editar
+                                    </a>
+                                @endcan
                                 <button type="button" class="btn btn-light btn-sm px-4" data-bs-dismiss="modal">Cerrar</button>
                             </div>
                         </div>
@@ -773,7 +770,7 @@
         initializeSelectionSystem();
     });
 
-    // Clic en fila para seleccionar
+    // La fila abre el detalle cuando el usuario tiene permiso de visualización.
     document.addEventListener('click', function(e) {
         // Status Change Hooks (Global Delegation)
         const pagoLink = e.target.closest('.change-status-pago');
@@ -797,26 +794,18 @@
 
         if (e.target.closest('tr[data-venta-id]') && !e.target.closest('.btn-action-group') && !e.target.closest('.custom-checkbox') && !e.target.closest('.dropdown')) {
             const row = e.target.closest('tr[data-venta-id]');
-            const checkbox = row.querySelector('.venta-checkbox');
-
-            if (checkbox) {
-                checkbox.click();
+            if (row.dataset.canView === '1') {
+                const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('viewVentaModal'), { focus: false });
+                modal.show();
+                loadVentaDetails(row.dataset.ventaId);
+            } else {
+                const checkbox = row.querySelector('.venta-checkbox');
+                if (checkbox) checkbox.click();
             }
         }
     });
 
-    // View Modal Logic (mantenido de tu codigo original)
     document.body.addEventListener('click', function(e) {
-        if (e.target.classList.contains('view-venta') || e.target.closest('.view-venta')) {
-            const button = e.target.classList.contains('view-venta') ? e.target : e.target.closest('.view-venta');
-            const ventaId = button.dataset.ventaId;
-
-            const modalElement = document.getElementById('viewVentaModal');
-            const modal = bootstrap.Modal.getOrCreateInstance(modalElement, { focus: false });
-            modal.show();
-
-            loadVentaDetails(ventaId);
-        }
 
         if (e.target.closest('#whatsappButton')) {
             e.preventDefault();
@@ -852,10 +841,9 @@
             e.preventDefault();
             const pdfBtn = document.getElementById('pdfButton');
             if(pdfBtn && pdfBtn.href) {
-                const ventaId = pdfBtn.href.split('/').pop();
                 const iframe = document.createElement('iframe');
                 iframe.style.display = 'none';
-                iframe.src = `${ventasBaseUrl}/pdf/${ventaId}?print=1`;
+                iframe.src = `${pdfBtn.href}${pdfBtn.href.includes('?') ? '&' : '?'}print=1`;
                 document.body.appendChild(iframe);
 
                 iframe.onload = function() {
@@ -887,12 +875,14 @@
         })
         .then(response => {
             if (!response.ok) throw new Error('Error al cargar los datos');
-            return response.json();
+            return response.text().then(body => JSON.parse(body.replace(/^\uFEFF/, '').trim()));
         })
         .then(data => {
             if (data.success) {
                 content.innerHTML = data.html;
                 pdfButton.href = data.pdf_url || `${ventasBaseUrl}/pdf/${ventaId}`;
+                const editButton = document.getElementById('editVentaButton');
+                if (editButton) editButton.href = `${ventasBaseUrl}/${ventaId}/edit`;
                 currentFacturaUrl = data.factura_url || null;
 
                 const phoneInput = document.getElementById('whatsappPhoneInput');
@@ -969,7 +959,7 @@
             },
             body: JSON.stringify(data)
         })
-        .then(response => response.json())
+        .then(response => response.text().then(body => JSON.parse(body.replace(/^\uFEFF/, '').trim())))
         .then(data => {
             if (data.success) {
                 Swal.fire({

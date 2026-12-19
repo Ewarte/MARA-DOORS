@@ -142,7 +142,7 @@
                         </thead>
                         <tbody>
                             @foreach ($clientes as $item)
-                                <tr data-cliente-id="{{ $item->id }}">
+                                <tr data-cliente-id="{{ $item->id }}" data-can-view="{{ auth()->user()->can('ver-cliente') ? '1' : '0' }}" class="table-row-interactive">
                                     <td class="checkbox-cell">
                                         <div class="custom-checkbox cliente-checkbox" data-cliente-id="{{ $item->id }}"></div>
                                     </td>
@@ -205,6 +205,47 @@
                                         </div>
                                     </td>
                                 </tr>
+
+                                <!-- Modal de detalle -->
+                                <div class="modal fade" id="detailClienteModal-{{ $item->id }}" tabindex="-1" aria-hidden="true">
+                                    <div class="modal-dialog modal-dialog-scrollable modal-lg modal-dialog-centered">
+                                        <div class="modal-content modal-content-clean detail-modal-content">
+                                            <div class="modal-header modal-header-clean">
+                                                <h5 class="modal-title fs-6"><i class="fas fa-user me-2 text-primary"></i>Detalle del cliente</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                                            </div>
+                                            <div class="modal-body p-4">
+                                                <div class="detail-hero">
+                                                    <div class="detail-avatar"><i class="fas fa-user"></i></div>
+                                                    <div>
+                                                        <h4 class="mb-1 fw-bold">{{ $item->persona->razon_social }}</h4>
+                                                        <span class="badge bg-light text-dark border">{{ $item->persona->tipo_persona == 'natural' ? 'Persona natural' : 'Persona jurídica' }}</span>
+                                                    </div>
+                                                </div>
+                                                <div class="detail-section">
+                                                    <div class="detail-section-title"><i class="fas fa-id-card"></i>Información general</div>
+                                                    <div class="row g-3">
+                                                        <div class="col-md-6"><span class="detail-label">Documento</span><div class="detail-value">{{ $item->persona->documento->tipo_documento ?? 'N/A' }} {{ $item->persona->numero_documento }}</div></div>
+                                                        <div class="col-md-6"><span class="detail-label">Teléfono</span><div class="detail-value">{{ $item->persona->telefono ?? 'N/A' }}</div></div>
+                                                        <div class="col-md-6"><span class="detail-label">Dirección</span><div class="detail-value">{{ $item->persona->direccion ?? 'Sin dirección registrada' }}</div></div>
+                                                        <div class="col-md-6"><span class="detail-label">Estado</span><div class="detail-value">{!! $item->persona->estado == 1 ? '<span class="badge-pill badge-success">Activo</span>' : '<span class="badge-pill badge-danger">Inactivo</span>' !!}</div></div>
+                                                    </div>
+                                                </div>
+                                                <div class="detail-section">
+                                                    <div class="detail-section-title"><i class="fas fa-layer-group"></i>Clasificación comercial</div>
+                                                    <div class="row g-3">
+                                                        <div class="col-md-6"><span class="detail-label">Grupo</span><div class="detail-value">{{ $item->grupo->nombre ?? 'Sin grupo' }}</div></div>
+                                                        <div class="col-md-6"><span class="detail-label">Descuento global</span><div class="detail-value">{{ number_format($item->grupo->descuento_global ?? 0, 2) }}%</div></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer border-0">
+                                                @can('editar-cliente')<a href="{{ route('clientes.edit', ['cliente' => $item]) }}" class="btn btn-primary btn-sm px-4"><i class="fas fa-pen me-1"></i>Editar</a>@endcan
+                                                <button type="button" class="btn btn-light btn-sm px-4" data-bs-dismiss="modal">Cerrar</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
 
                                 <!-- Modal -->
                                 <div class="modal fade" id="confirmModal-{{ $item->id }}" tabindex="-1" aria-hidden="true">
@@ -616,10 +657,11 @@
             !e.target.closest('button')) {
 
             const row = e.target.closest('tr[data-cliente-id]');
-            const checkbox = row.querySelector('.cliente-checkbox');
-
-            if (checkbox) {
-                checkbox.click();
+            if (row.dataset.canView === '1') {
+                bootstrap.Modal.getOrCreateInstance(document.getElementById(`detailClienteModal-${row.dataset.clienteId}`)).show();
+            } else {
+                const checkbox = row.querySelector('.cliente-checkbox');
+                if (checkbox) checkbox.click();
             }
         }
     });

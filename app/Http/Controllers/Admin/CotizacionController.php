@@ -113,14 +113,16 @@ class CotizacionController extends Controller
     public function show(Cotizacion $cotizacion)
     {
         $cotizacion->load(['cliente.persona', 'proveedor.persona', 'user', 'almacen', 'detalles.producto']);
+        $this->normalizeModelEncoding($cotizacion);
         
         if (request()->ajax() || request()->wantsJson()) {
+            $html = view('admin.cotizacion.show-modal', compact('cotizacion'))->render();
             return response()->json([
                 'success' => true,
-                'html' => view('admin.cotizacion.show-modal', compact('cotizacion'))->render(),
+                'html' => $html,
                 'cotizacion' => $cotizacion,
-                'pdf_url' => route('cotizaciones.pdf', ['cotizacion' => $cotizacion->id])
-            ]);
+                'pdf_url' => route('cotizaciones.pdf', ['cotizacion' => $cotizacion->id], false)
+            ], 200, [], JSON_INVALID_UTF8_SUBSTITUTE);
         }
 
         return view('admin.cotizacion.show', compact('cotizacion'));

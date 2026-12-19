@@ -136,7 +136,7 @@
                         </thead>
                         <tbody>
                             @foreach ($productos as $item)
-                                <tr data-product-id="{{ $item->id }}">
+                                <tr data-product-id="{{ $item->id }}" data-can-view="{{ auth()->user()->can('ver-producto') ? '1' : '0' }}" class="table-row-interactive">
                                     <td class="checkbox-cell">
                                         <div class="custom-checkbox product-checkbox" data-product-id="{{ $item->id }}"></div>
                                     </td>
@@ -177,13 +177,6 @@
                                     </td>
                                     <td>
                                         <div class="btn-action-group">
-                                            @can('ver-producto')
-                                                <button class="btn-icon-soft" data-bs-toggle="modal"
-                                                    data-bs-target="#verModal-{{ $item->id }}" title="Ver Detalles">
-                                                    <i class="fas fa-eye"></i>
-                                                </button>
-                                            @endcan
-
                                             @can('editar-producto')
                                                 <a href="{{ route('productos.edit', $item) }}" class="btn-icon-soft" title="Editar">
                                                     <i class="fas fa-pen"></i>
@@ -278,6 +271,11 @@
                                                 </div>
                                             </div>
                                             <div class="modal-footer border-0">
+                                                @can('editar-producto')
+                                                    <a href="{{ route('productos.edit', $item) }}" class="btn btn-primary btn-sm px-4">
+                                                        <i class="fas fa-pen me-1"></i> Editar
+                                                    </a>
+                                                @endcan
                                                 <button type="button" class="btn btn-light btn-sm px-4" data-bs-dismiss="modal">Cerrar</button>
                                             </div>
                                         </div>
@@ -295,9 +293,9 @@
                                             <div class="modal-body p-4 text-center">
                                                 <h6 class="mb-3">
                                                     @if($item->estado == 1)
-                                                        Â¿Eliminar o Desactivar producto?
+                                                        ¿Eliminar o desactivar el producto?
                                                     @else
-                                                        Â¿Restaurar producto?
+                                                        ¿Restaurar el producto?
                                                     @endif
                                                 </h6>
                                                 <p class="text-muted small mb-4">
@@ -715,15 +713,16 @@
         initializeSelectionSystem();
     });
 
-    // Manejar clic en fila (seleccionar producto)
+    // La fila abre el detalle cuando el usuario tiene permiso de visualización.
     document.addEventListener('click', function(e) {
         if (e.target.closest('tr[data-product-id]') && !e.target.closest('.btn-action-group') && !e.target.closest('.custom-checkbox')) {
             const row = e.target.closest('tr[data-product-id]');
-            const productId = row.dataset.productId;
-            const checkbox = row.querySelector('.product-checkbox');
-
-            if (checkbox) {
-                checkbox.click();
+            if (row.dataset.canView === '1') {
+                const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById(`verModal-${row.dataset.productId}`));
+                modal.show();
+            } else {
+                const checkbox = row.querySelector('.product-checkbox');
+                if (checkbox) checkbox.click();
             }
         }
     });

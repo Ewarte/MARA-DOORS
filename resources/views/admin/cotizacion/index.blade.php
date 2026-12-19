@@ -317,7 +317,7 @@
                         </thead>
                         <tbody>
                             @forelse ($cotizaciones as $cotizacion)
-                                <tr data-cotizacion-id="{{ $cotizacion->id }}">
+                                <tr data-cotizacion-id="{{ $cotizacion->id }}" data-can-view="{{ auth()->user()->can('mostrar-cotizacion') ? '1' : '0' }}" class="table-row-interactive">
                                     <td class="checkbox-cell">
                                         <div class="custom-checkbox cotizacion-checkbox" data-cotizacion-id="{{ $cotizacion->id }}"></div>
                                     </td>
@@ -397,12 +397,6 @@
                                     </td>
                                     <td>
                                         <div class="btn-action-group">
-                                            @can('mostrar-cotizacion')
-                                            <button type="button" class="btn-icon-soft view-cotizacion" data-id="{{ $cotizacion->id }}" title="Ver Detalles">
-                                                <i class="fas fa-eye"></i>
-                                            </button>
-                                            @endcan
-
                                             @if($cotizacion->estado == 'pendiente')
                                                 @can('editar-cotizacion')
                                                 <a href="{{ route('cotizaciones.edit', $cotizacion->id) }}" class="btn-icon-soft" title="Editar">
@@ -569,6 +563,9 @@
 @push('js')
 <script>
     const cotizacionBaseUrl = '{{ url('admin/cotizaciones') }}';
+    const canEditCotizacion = @json(auth()->user()->can('editar-cotizacion'));
+    const canCreateVenta = @json(auth()->user()->can('crear-venta'));
+    const canCreateCompra = @json(auth()->user()->can('crear-compra'));
     const tableContainer = document.getElementById('table-container');
     let selectedCotizaciones = new Set();
     let debounceTimer;
@@ -827,7 +824,7 @@
         initializeSelectionSystem();
     });
 
-    // Clic en fila para seleccionar (Igual que en Ventas)
+    // La fila abre el detalle cuando el usuario tiene permiso de visualización.
     document.addEventListener('click', function(e) {
         // Cambio de estado inline (NUEVO)
         if (e.target.classList.contains('change-status')) {
@@ -843,8 +840,12 @@
             !e.target.closest('.custom-checkbox') &&
             !e.target.closest('.dropdown')) {
             const row = e.target.closest('tr[data-cotizacion-id]');
-            const checkbox = row.querySelector('.cotizacion-checkbox');
-            if (checkbox) checkbox.click();
+            if (row.dataset.canView === '1') {
+                showCotizacion(row.dataset.cotizacionId);
+            } else {
+                const checkbox = row.querySelector('.cotizacion-checkbox');
+                if (checkbox) checkbox.click();
+            }
         }
     });
 
@@ -878,7 +879,7 @@
             },
             body: JSON.stringify({ estado: status })
         })
-        .then(response => response.json())
+        .then(response => response.text().then(body => JSON.parse(body.replace(/^\uFEFF/, '').trim())))
         .then(data => {
             if (data.success) {
                 Swal.fire({
@@ -929,13 +930,6 @@
     });
 
     document.body.addEventListener('click', function(e) {
-        // Ver detalles
-        if (e.target.classList.contains('view-cotizacion') || e.target.closest('.view-cotizacion')) {
-            const button = e.target.classList.contains('view-cotizacion') ? e.target : e.target.closest('.view-cotizacion');
-            const id = button.dataset.id;
-            showCotizacion(id);
-        }
-
         // Convertir a venta/compra
         const convertBtn = e.target.closest('.btn-convertir');
         if (convertBtn) {
@@ -976,7 +970,7 @@
                 if (res.status === 404) throw new Error('Cotización no encontrada.');
                 throw new Error(`Error del servidor (HTTP ${res.status})`);
             }
-            return res.json();
+            return res.text().then(body => JSON.parse(body.replace(/^\uFEFF/, '').trim()));
         })
         .then(data => {
             if (data.success) {
@@ -986,15 +980,9 @@
                 // Botones de conversión solo si está pendiente
                 if (data.cotizacion && data.cotizacion.estado === 'pendiente') {
                     conversionButtons.innerHTML = `
-                        <a href="${cotizacionBaseUrl}/${id}/edit" class="btn btn-warning btn-sm me-2 text-white">
-                            <i class="fas fa-pen me-1"></i> Editar
-                        </a>
-                        <button class="btn btn-success btn-sm me-2 btn-convertir" data-id="${id}" data-action="venta">
-                            <i class="fas fa-shopping-cart me-1"></i> Convertir en Venta
-                        </button>
-                        <button class="btn btn-primary btn-sm btn-convertir" data-id="${id}" data-action="compra">
-                            <i class="fas fa-shopping-bag me-1"></i> Convertir en Compra
-                        </button>
+                        ${canEditCotizacion ? `<a href="${cotizacionBaseUrl}/${id}/edit" class="btn btn-warning btn-sm me-2 text-white"><i class="fas fa-pen me-1"></i> Editar</a>` : ''}
+                        ${canCreateVenta ? `<button class="btn btn-success btn-sm me-2 btn-convertir" data-id="${id}" data-action="venta"><i class="fas fa-shopping-cart me-1"></i> Convertir en Venta</button>` : ''}
+                        ${canCreateCompra ? `<button class="btn btn-primary btn-sm btn-convertir" data-id="${id}" data-action="compra"><i class="fas fa-shopping-bag me-1"></i> Convertir en Compra</button>` : ''}
                     `;
                 } else {
                     conversionButtons.innerHTML = `
@@ -1049,7 +1037,7 @@
                         'Accept': 'application/json'
                     }
                 })
-                .then(res => res.json())
+                .then(res => res.text().then(body => JSON.parse(body.replace(/^\uFEFF/, '').trim())))
                 .then(data => {
                     if (data.success) {
                         Swal.fire('¡Éxito!', data.message, 'success').then(() => {
